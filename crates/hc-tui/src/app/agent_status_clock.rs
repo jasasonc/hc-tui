@@ -239,6 +239,7 @@ pub(super) mod tests {
                     title: None,
                     terminal_title: None,
                     terminal_title_stripped: None,
+                    status_msg: None,
                     agent_status: *status,
                     status_ms: *status_ms,
                     state_change_seq: 0,

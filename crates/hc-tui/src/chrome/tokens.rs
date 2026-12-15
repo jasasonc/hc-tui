@@ -58,12 +58,61 @@ pub(crate) struct AgentTokenContext<'a> {
     pub(crate) terminal_title: Option<&'a str>,
     pub(crate) terminal_title_stripped: Option<&'a str>,
     pub(crate) canonical_agent: Option<crate::chrome::detect::Agent>,
+    /// hc-tui only (`ui.agent_row_status_message`): the agent's reported
+    /// status message, shown right after the first `agent` token.
+    pub(crate) status_message: Option<&'a str>,
     pub(crate) tokens: &'a std::collections::HashMap<String, String>,
 }
 
 pub(crate) fn agent_rows(
     config: &AgentsSidebarConfig,
     context: AgentTokenContext<'_>,
+    state_text: &str,
+) -> Vec<Vec<ResolvedToken>> {
+    let mut rows = configured_agent_rows(config, &context, state_text);
+    if let Some(message) = context.status_message {
+        append_status_message(&mut rows, message);
+    }
+    rows
+}
+
+/// The status message `agent`'s row shows: its reported one, only with
+/// `ui.agent_row_status_message` on.
+pub(crate) fn shown_status_message<'a>(
+    agent: &'a crate::chrome::snapshot::ClientShellAgent,
+    config: &crate::chrome::ClientShellConfig,
+) -> Option<&'a str> {
+    agent
+        .status_msg
+        .as_deref()
+        .filter(|_| config.agent_row_status_message)
+}
+
+/// Insert `message` right after the first resolved `agent` token, on its
+/// line, styled like a custom token. Rows without an `agent` token (or an
+/// agent with no label) stay as configured — never an extra line, which
+/// would move every row's height, scroll offset and hit rect.
+fn append_status_message(rows: &mut [Vec<ResolvedToken>], message: &str) {
+    for row in rows {
+        if let Some(index) = row
+            .iter()
+            .position(|token| matches!(token.kind, ResolvedTokenKind::Agent(_)))
+        {
+            row.insert(
+                index + 1,
+                ResolvedToken::new(
+                    ResolvedTokenKind::Custom(message.to_owned()),
+                    SidebarTokenStyle::default(),
+                ),
+            );
+            return;
+        }
+    }
+}
+
+fn configured_agent_rows(
+    config: &AgentsSidebarConfig,
+    context: &AgentTokenContext<'_>,
     state_text: &str,
 ) -> Vec<Vec<ResolvedToken>> {
     config

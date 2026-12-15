@@ -349,6 +349,7 @@ pub(crate) fn agent_row(
                 .pane_and_titles
                 .or(agent.terminal_title_stripped.as_deref()),
             canonical_agent,
+            status_message: tokens::shown_status_message(agent, config),
             tokens: &tokens,
         },
         state_text,

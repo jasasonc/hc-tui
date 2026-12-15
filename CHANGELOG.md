@@ -6,6 +6,15 @@ All notable changes to hc-tui are documented here. The format follows
 
 ## Unreleased
 
+### Added
+
+- hc-tui only: `[ui] workspace_tab_rows = true` lists each workspace's tabs under it in the expanded sidebar, each with its own status icon, and under a tab with two or more agents one row per agent. Clicking a row focuses that tab or agent, on local and remote machines. In the workspace you are in, the grey focus background marks the focused tab or agent row instead of the workspace row.
+- hc-tui only: `[ui] agent_row_status_message = true` shows each agent's reported status message after its app name in the agent panel, for example `claude-code · 2 shells still running`, or the task title while it works. In `compact_sidebar` it ends the single-line row.
+
+### Fixed
+
+- A Claude Code agent whose turn is over but whose background shells, monitors or sub agents still run now shows `◌ waiting` instead of `working`, also when a background task record is the most urgent one. Claude keeps reporting `working` in that case; hc-tui reads its session file, which says `shell`, on local and remote machines. A new turn shows `working` again within a few seconds, at once when its message changes. Blocked still wins, a working agent in the same tab still sets the tab and workspace dot, and no notification fires.
+
 ## 0.1.36 — 2026-12-15
 
 ### Fixed

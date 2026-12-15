@@ -27,13 +27,15 @@ in [parity](parity.md#status-vocabulary). Record names, `source` extensions,
 progress and blocked-kind fields do not add hc-tui-specific badges.
 
 There is one deliberate exception to "no inferred status": **Waiting**, an
-overlay that stands in for a shown `Idle` — never a core word, never a core
-state change, and no agent's record maps to it. While evidence says an
-agent's own turn is quiet but work it started still runs, the shown `Idle`
-presents as `waiting`. In one line: `◌ waiting` comes from a process check
-every few seconds and Claude Code's own session file. The evidence, per
-eligible terminal (live, a foreground pid, a current `idle` or `done`
-effective word — never blocked, error, unknown, finished or lost):
+overlay that stands in for a shown `Idle` — and, for Claude Code, a shown
+`Working` — never a core word, never a core state change, and no agent's
+record maps to it. While evidence says an agent's own turn is quiet but work
+it started still runs, the shown status presents as `waiting`. In one line:
+`◌ waiting` comes from a process check every few seconds and Claude Code's
+own session file. The evidence, per eligible terminal (live, a foreground
+pid, a current `idle` or `done` effective word, or `working` for an agent
+with an exact entry below — never blocked, error, unknown, finished or
+lost):
 
 - **Process tree, every agent.** Once per machine per cycle, `machine.exec`
   runs `ps -A -o pid=,ppid=,etime=,args=` (the `on` field routes to the
@@ -53,22 +55,35 @@ effective word — never blocked, error, unknown, finished or lost):
   `machine.exec`), where a parse whose `pid` equals the foreground pid and
   whose `status` is `shell` means background tasks outlive the turn. Only
   `pid` and `status` are read; the file's other fields are never stored or
-  shown. Agents without an entry — including Devin, Codex, Cursor Agent,
+  shown. Claude Code keeps reporting `working` while its background shells,
+  monitors or sub agents still run after the turn (its message reads, for
+  example, `2 shells still running`), so this entry also covers the
+  `working` word, by the session file alone: `shell` shows Waiting, `busy`
+  (the turn itself still runs) keeps Working. It applies to the root record
+  and to a winning background record alike, for example a `done` root with
+  `working` task records. Agents without an entry — including Devin, Codex, Cursor Agent,
   agy and OpenCode — get the process layer only; nothing about them was
   verified as a wire-visible "waiting on sub agents" message.
 
 A verdict is dropped the moment its terminal stops matching the
 fingerprint it was probed for — state word, foreground pid, incarnation or
-winning record — and re-probes on a two-speed cadence: ~3 s while the
-terminal has a candidate shell or a Waiting verdict (so the row shows and
-clears quickly), ~10 s once a listing found nothing. Probe calls are
+winning record, and on a `working` word also the root record's state —
+and re-probes on a two-speed cadence: ~3 s while the terminal has a
+candidate shell, a Waiting verdict or a `working` word (so the row shows and
+clears quickly), ~10 s once a listing found nothing. On a `working` word a
+moved root message (Claude Code moves it to the task title when a new turn
+starts, or from `2 shells` to `1 shell`) keeps the verdict shown and
+re-probes at most once a second; the answer replaces it, so a new turn
+shows Working within about a second and a shell count change never blinks. Probe calls are
 bound to ~5 s, run off the event loop and share the operations opener; a
 connection opens only when a cycle has an eligible terminal, and a method
 the core does not offer turns its layer off quietly. Waiting never mutates
 core state, seen state, attention or notifications: no status word maps to
 it and it creates no alert. An unseen completion still shows `Done` until
 visited (herdr's rule); once acknowledged, the same evidence overlays the
-then-idle presentation.
+then-idle presentation. `Blocked` always wins over Waiting, and in the tab,
+workspace, parent, rail and `workspace_tab_rows` aggregates a genuinely
+working agent outranks a waiting one.
 
 ## Program lifecycle
 
@@ -218,7 +233,7 @@ aggregation, matching `herdr-app`.
 
 Herdr's display priority is `Blocked > Done > Working > Idle > Unknown`;
 hc-tui inserts the Waiting overlay between Working and Idle (it never
-outranks real work). Workspace and tab aggregates use that priority. The
+outranks real work, even where it stands in for a reported `working`). Workspace and tab aggregates use that priority. The
 default agent sort is
 `priority` (an hc-tui difference from herdr, whose configured default is
 space order); an explicit `agent_panel_sort = "spaces"` keeps space order.
@@ -378,6 +393,8 @@ These sidebar organization features are opt-in under `[ui]` and default to `fals
 - **`fold_worker_helpers`** (requires `nest_worker_terminals = true`, `agent_panel_sort = "spaces"`, and no active view filter): parents with nested descendants start folded. Non-`Blocked` descendants collapse into a clickable `▸ +N helper` / `▸ +N helpers` summary row, while `Blocked` descendants peek through with coherent tree connectors. When all helpers are `Blocked`, the summary row is omitted and a right-aligned `▸` chevron appears on the parent's first row; expanded parents keep a `▾` chevron. Clicking the summary row or chevron toggles expansion without activating the parent row, clicking elsewhere on the parent row activates it normally, and per-endpoint overrides persist in chrome preferences (`expanded_agent_helpers` and `remote_expanded_agent_helpers`). Newly spawned non-`Blocked` helpers stay folded under an already folded parent.
 - **`fold_idle_agents`** (active when no view filter is set, in both `spaces` and `priority` modes): partitions `Idle` agents into a trailing `▸ idle N` / `▾ idle N` group, omitted when `N == 0`. When `nest_worker_terminals` is enabled, partitioning happens at the depth-0 subtree boundary so an idle parent with a non-`Idle` descendant stays in the active list; space headers with no remaining active entries are suppressed. Manual toggles persist in `agent_idle_group_expanded`.
 - **`pinned_agents`** (opt-in under `[ui]`, default `false`, active when no view filter is set in single- and multi-endpoint expanded panels): moves pinned agents to a collapsible `▾ pinned N` / `▸ pinned N` group at the top of the agents panel (omitted when `N == 0` or only stale IDs exist, defaulting expanded unless manually toggled in `agent_pinned_group_expanded`). Pinning takes precedence over `fold_idle_agents` so pinned all-`Idle` subtrees stay in `pinned`. When `nest_worker_terminals = true`, pinning or unpinning a nested child resolves to its enclosing depth-0 subtree root and moves the full subtree together while preserving `fold_worker_helpers` peek-through and coherent connectors; when flat (`nest_worker_terminals = false` or `priority`), rows pin individually. Per-endpoint pins persist in `pinned_agents` and `remote_pinned_agents`. Toggle via header click, agent right-click (**Pin agent** / **Unpin agent**), footer `menu` (`pin agent` / `unpin agent` and `toggle pinned agents`), or `[keys]` actions `toggle_pin_agent` / `toggle_pinned_agents`.
+- **`workspace_tab_rows`** (hc-tui only, default `false`): adds child rows under each workspace in the `spaces` and `machines` trees, after the workspace's own rows (and its branch line). A workspace with two or more tabs, or a tab holding two or more visible agents lists every tab on its own row with the tab's status icon, and under a tab with two or more visible agents one row per agent with that agent's status, named by its pane name or title before its app name. Hidden worker popups get no row but still count in their tab's status; a tab with no agent shows `·`. The workspace's active tab is bold. In the workspace you are in, the focus background moves from the workspace row to the child row of the focused place: the focused pane's agent row when its tab lists agents, else the active tab's row, as wide as the workspace highlight; the workspace row keeps its bold name. A workspace without child rows, or whose focused row was cut off, keeps the background on its own row, and other workspaces' active tabs stay bold without one. Rows use `├` / `└` connectors, nest one level deeper under worktree children, and dim with their workspace on a machine that is not online; a collapsed worktree group lists only the parent's own tabs, and a collapsed machine shows none. When a workspace's rows would not fit the sidebar, the list ends with a `+N more` row. Clicking a tab row focuses that tab, an agent row its pane, and `+N more` the workspace, on local and remote machines. It applies only to the expanded sidebar, not to `compact_sidebar`, the collapsed strip or `"rail"`, or the mobile layout.
+- **`agent_row_status_message`** (hc-tui only, default `false`): shows each agent's reported status message (`msg`) right after its app name on the same line, for example `claude-code · 2 shells still running`, or the task title while Claude Code works. The message comes from the record the row shows, else the root record. In the default rows it is the second line; with custom rows it follows the first `agent` token, and rows without one are unchanged. A narrow sidebar truncates it with the app name, never onto an extra line. With `compact_sidebar` it is the last ` · ` segment of an ordinary single-line row, after the tab and machine; hidden worker rows keep only their name there. An agent with no message keeps today's text.
 - **Reveal without render-time mutation:** rendering indicates focus inside a folded subtree, collapsed `pinned` header, or collapsed `idle` group without modifying saved preferences. Explicit keyboard navigation (`NextAgent`, `PreviousAgent`, `FocusAgent`) unfolds the `pinned` group, `idle` group, and non-`Blocked` helper ancestors as needed without spuriously expanding `idle` or a collapsed source space for pinned targets, while navigating to a peeking `Blocked` helper leaves non-`Blocked` siblings folded.
 
 ## Compact sidebar

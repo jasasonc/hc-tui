@@ -81,6 +81,15 @@ impl App {
             }
             return;
         }
+        if let Some((_, endpoint_id, child)) = hits
+            .extra
+            .workspace_children
+            .iter()
+            .find(|(rect, _, _)| contains(*rect, point))
+        {
+            self.activate_workspace_child(endpoint_id, child);
+            return;
+        }
         if contains(hits.agent_scrollbar, point) {
             if let Some(metrics) = hits.agent_scroll_metrics {
                 match scroll::scrollbar_thumb_grab_offset(metrics, hits.agent_scrollbar, point.1) {

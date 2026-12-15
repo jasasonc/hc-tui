@@ -89,6 +89,13 @@ pub struct UiConfig {
     pub fold_idle_agents: bool,
     /// Show a collapsible `pinned` section at the top of the expanded agents panel. Default: false.
     pub pinned_agents: bool,
+    /// hc-tui's own key: list each workspace's tabs, and the agents of a tab
+    /// holding two or more, as child rows under the workspace in the expanded
+    /// sidebar. Default: false.
+    pub workspace_tab_rows: bool,
+    /// hc-tui's own key: show each agent's reported status message (what it
+    /// is doing) after its app name in the agent panel rows. Default: false.
+    pub agent_row_status_message: bool,
     /// Opt-in compact single-line sidebar density (spaces, agents, and chrome). Default: false.
     pub compact_sidebar: bool,
     /// Opt-in top search/jump trigger cue inside `compact_sidebar`. Inert when `compact_sidebar` is false. Default: false.
@@ -143,6 +150,8 @@ impl Default for UiConfig {
             fold_worker_helpers: false,
             fold_idle_agents: false,
             pinned_agents: false,
+            workspace_tab_rows: false,
+            agent_row_status_message: false,
             compact_sidebar: false,
             sidebar_search_bar: false,
             space_identity_marks: SpaceIdentityMarkStyle::None,

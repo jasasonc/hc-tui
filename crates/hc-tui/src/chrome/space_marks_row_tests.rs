@@ -116,6 +116,7 @@ fn narrow_width_and_age_boundary_omit_mark_or_age_without_collision() {
             workspace_label: "acme-shop",
             tab_label: None,
             worker_name: None,
+            status_msg: None,
         };
         render_compact_agent_row(
             &mut buf,

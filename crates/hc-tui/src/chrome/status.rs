@@ -9,9 +9,10 @@ use crate::config::StatusIndicatorStyle;
 /// Agent lifecycle status as shown by the shell chrome.
 ///
 /// `Waiting` is the one status no core word maps to: it is a
-/// client-side overlay on a shown Idle while probe evidence says the
-/// agent's own turn is quiet but work it started still runs
-/// (docs/sidebar.md).
+/// client-side overlay on a shown Idle (or a shown Working where an
+/// exact per-program rule covers the `working` word) while probe
+/// evidence says the agent's own turn is quiet but work it started
+/// still runs (docs/sidebar.md).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum AgentStatus {
     Idle,

@@ -131,6 +131,11 @@ pub struct ClientShellAgent {
     pub title: Option<String>,
     pub terminal_title: Option<String>,
     pub terminal_title_stripped: Option<String>,
+    /// The reported `msg` of the record the row shows, else the root
+    /// record's (Claude Code: the task title while working, "N shells
+    /// still running" while only background tasks run). Shown only with
+    /// `ui.agent_row_status_message`.
+    pub status_msg: Option<String>,
     pub agent_status: AgentStatus,
     /// Root terminal status timestamp in epoch milliseconds (`hc v0.1.23+`),
     /// strictly for compact elapsed-age display (`None` on pre-`v0.1.23`

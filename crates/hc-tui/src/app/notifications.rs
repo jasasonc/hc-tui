@@ -372,7 +372,9 @@ impl App {
     }
 
     /// `agent.agent_status` on the endpoint's snapshot — the projected
-    /// status the reference client reads at validation.
+    /// status the reference client reads at validation. A shown
+    /// `Waiting` reads as the presentation it overlays: the overlay is
+    /// presentation only and never decides an alert.
     fn projected_agent_status(
         &self,
         endpoint_id: &ClientEndpointId,
@@ -389,7 +391,13 @@ impl App {
                     .iter()
                     .find(|agent| agent.pane_id == pane_id)
             })
-            .map(|agent| agent.agent_status)
+            .map(|agent| match agent.agent_status {
+                AgentStatus::Waiting => self
+                    .presentation
+                    .pane_status(pane_id)
+                    .unwrap_or(AgentStatus::Waiting),
+                status => status,
+            })
     }
 
     /// The next notification deadline — folded into the runtime wake set.

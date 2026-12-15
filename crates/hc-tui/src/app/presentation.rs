@@ -50,11 +50,9 @@ impl Presentation {
                         view.activity_receipts.epoch_completions(&agent.pane_id),
                     );
                 // The Waiting overlay rides the projected status: only a
-                // shown Idle can present it (docs/sidebar.md).
-                agent.agent_status = crate::waiting::overlay(
-                    status,
-                    waiting.get(&agent.pane_id).is_some_and(|v| v.waiting),
-                );
+                // shown Idle, or a shown Working its verdict covers, can
+                // present it (docs/sidebar.md).
+                agent.agent_status = crate::waiting::overlay(status, waiting.get(&agent.pane_id));
                 present.insert(agent.pane_id.clone());
             }
             project_aggregate_status(snapshot);
@@ -89,10 +87,7 @@ impl Presentation {
         if !agent.acknowledge(focused) {
             return false;
         }
-        let status = crate::waiting::overlay(
-            agent.status(),
-            waiting.get(pane_id).is_some_and(|v| v.waiting),
-        );
+        let status = crate::waiting::overlay(agent.status(), waiting.get(pane_id));
         for endpoint in &mut projection.endpoints {
             if let Some(snapshot) = endpoint.snapshot.as_mut() {
                 if let Some(agent) = snapshot.agents.iter_mut().find(|a| a.pane_id == pane_id) {
@@ -106,7 +101,9 @@ impl Presentation {
     }
 
     /// The pane's presentation status without the Waiting overlay —
-    /// the verdict re-derives the shown value from this base.
+    /// the verdict re-derives the shown value from this base, and
+    /// notification validation reads it so the overlay never decides
+    /// an alert.
     pub(super) fn pane_status(&self, pane_id: &str) -> Option<AgentStatus> {
         self.agents.get(pane_id).map(AgentPresentation::status)
     }

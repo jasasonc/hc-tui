@@ -36,6 +36,7 @@ fn dummy_agent(pane_id: &str, workspace_id: &str, status: AgentStatus) -> Client
         title: None,
         terminal_title: None,
         terminal_title_stripped: None,
+        status_msg: None,
         agent_status: status,
         status_ms: None,
         state_change_seq: 0,

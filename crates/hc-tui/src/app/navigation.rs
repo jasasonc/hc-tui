@@ -80,19 +80,46 @@ impl App {
     /// The terminal a workspace target focuses — its active tab's first
     /// pane, else its first pane (`pane_id` is the route address).
     pub(super) fn workspace_terminal(&self, target: &WorkspaceNavigationTarget) -> Option<String> {
-        let endpoint = self
-            .projection
-            .endpoints
-            .iter()
-            .find(|e| e.endpoint_id == target.endpoint_id)?;
-        let snap = endpoint.snapshot.as_deref()?;
+        let snap = self.target_snapshot(target)?;
         let ws = snap
             .workspaces
             .iter()
             .find(|w| w.workspace_id == target.workspace_id)?;
+        self.tab_terminal(target, &ws.active_tab_id).or_else(|| {
+            snap.panes
+                .iter()
+                .find(|p| p.workspace_id == ws.workspace_id)
+                .map(|p| p.pane_id.clone())
+        })
+    }
+
+    fn target_snapshot(
+        &self,
+        target: &WorkspaceNavigationTarget,
+    ) -> Option<&crate::chrome::snapshot::ClientShellSnapshot> {
+        self.projection
+            .endpoints
+            .iter()
+            .find(|e| e.endpoint_id == target.endpoint_id)?
+            .snapshot
+            .as_deref()
+    }
+
+    /// The terminal a tab of a workspace target focuses on any machine —
+    /// the tab's remembered focus from the shared layout, else its first
+    /// pane; `None` when the tab has no pane.
+    pub(super) fn tab_terminal(
+        &self,
+        target: &WorkspaceNavigationTarget,
+        tab_id: &str,
+    ) -> Option<String> {
+        let snap = self.target_snapshot(target)?;
         let machine = match &target.endpoint_id {
             ClientEndpointId::Local => None,
             ClientEndpointId::Remote(machine) => Some(machine.as_str()),
+        };
+        let in_tab = |p: &&crate::chrome::snapshot::ClientShellPane| {
+            p.tab_id == tab_id && p.workspace_id == target.workspace_id
         };
         let preferred = self
             .view
@@ -101,27 +128,15 @@ impl App {
             .and_then(|d| crate::structure::Document::decode(d.value.clone()).ok())
             .and_then(|d| {
                 d.tabs
-                    .get(&crate::project::layout_key(machine, &ws.active_tab_id))
+                    .get(&crate::project::layout_key(machine, tab_id))
                     .and_then(|t| t.focused.clone())
             });
-        if let Some(id) = preferred.filter(|id| {
-            snap.panes.iter().any(|p| {
-                &p.pane_id == id
-                    && p.tab_id == ws.active_tab_id
-                    && p.workspace_id == ws.workspace_id
-            })
-        }) {
+        if let Some(id) =
+            preferred.filter(|id| snap.panes.iter().filter(in_tab).any(|p| &p.pane_id == id))
+        {
             return Some(id);
         }
-        snap.panes
-            .iter()
-            .find(|p| p.workspace_id == ws.workspace_id && p.tab_id == ws.active_tab_id)
-            .or_else(|| {
-                snap.panes
-                    .iter()
-                    .find(|p| p.workspace_id == ws.workspace_id)
-            })
-            .map(|p| p.pane_id.clone())
+        snap.panes.iter().find(in_tab).map(|p| p.pane_id.clone())
     }
 
     /// `state.rs::reveal_workspace` — expand the highlighted

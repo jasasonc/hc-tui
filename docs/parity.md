@@ -961,16 +961,18 @@ Everything else on the compared surfaces still diffs normally.
 - **Waiting status overlay.** Deliberate: the reference has no Waiting
   state. hc-tui adds `AgentStatus::Waiting` between Working and Idle in
   display priority — `◌`/`waiting`/peach in every status surface — but
-  never as a core word: it overlays a *shown* `Idle` only while probe
+  never as a core word: it overlays a *shown* `Idle` (and, for
+  `claude-code`, a shown `Working`) only while probe
   evidence says background work outlives the agent's turn (a `-c` tool
   shell still a descendant of the foreground pid past a ~20 s start
   window, via one `machine.exec` `ps` listing per machine per cycle —
   the same shell pid must appear in two of the terminal's own
   consecutive listings before it counts — and for `claude-code`,
   `file.read` of
-  `~/.claude/sessions/<pid>.json` with `status` `shell`). Cycles run
-  ~3 s apart while a candidate or verdict is live, ~10 s once a listing
-  finds nothing. Seen, attention, notifications and raw
+  `~/.claude/sessions/<pid>.json` with `status` `shell`, which also
+  covers Claude's `working` word while only background tasks run). Cycles
+  run ~3 s apart while a candidate, a verdict or a `working` word is live,
+  ~10 s once a listing finds nothing. Seen, attention, notifications and raw
   status are untouched; an unseen completion stays `Done` until
   visited. On a core that offers neither `machine.exec` nor
   `file.read`, or for agents with no background work in flight, every

@@ -3,6 +3,7 @@
 //! pass fills, and the worker popup's buttons, which the app draws over it.
 use ratatui::layout::Rect;
 
+use super::sidebar_tab_rows::WorkspaceChild;
 use super::snapshot::ClientEndpointId;
 
 /// The `↗ keep` and `×` buttons in a worker popup's title bar.
@@ -33,4 +34,7 @@ pub(crate) struct ExtraHits {
     pub agent_idle_header: Option<Rect>,
     /// Clickable top search/jump trigger bar in compact mode when `sidebar_search_bar` is enabled.
     pub sidebar_search: Option<Rect>,
+    /// `workspace_tab_rows`: each tab, agent and `+N more` row under a
+    /// workspace in the expanded sidebar, with its machine.
+    pub workspace_children: Vec<(Rect, ClientEndpointId, WorkspaceChild)>,
 }

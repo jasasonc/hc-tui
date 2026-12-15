@@ -15,7 +15,12 @@ use tokio::sync::mpsc;
 
 /// A live agent carrying `word`/`app` on its root record, a foreground
 /// pid and the space/tab labels the projection needs.
-fn waiting_agent(address: &str, word: &str, app: &str, pid: i32) -> hc_proto::terminal::Terminal {
+pub(super) fn waiting_agent(
+    address: &str,
+    word: &str,
+    app: &str,
+    pid: i32,
+) -> hc_proto::terminal::Terminal {
     let mut term = crate::sidebar::fixture::agent(address, word);
     term.status = Some(Status {
         state: word.into(),
@@ -77,7 +82,7 @@ pub(super) fn waiting_app() -> (App, mpsc::Receiver<FakeCore>) {
 /// advertisement, `answers` supplies results beyond the fixed
 /// `doc.get`/`machine.list`/`terminal.list`, and every request's
 /// `method`+`params` lands on `requests` for assertions.
-fn serve_all(
+pub(super) fn serve_all(
     mut rpc_rx: mpsc::Receiver<FakeCore>,
     requests: mpsc::Sender<Value>,
     methods: &'static [&'static str],
@@ -114,20 +119,20 @@ fn serve_all(
 
 /// Publishes `terms` as the current view and reconciles —
 /// `sync_waiting` runs inside.
-fn publish(app: &mut App, terms: Vec<hc_proto::terminal::Terminal>) {
+pub(super) fn publish(app: &mut App, terms: Vec<hc_proto::terminal::Terminal>) {
     app.view = crate::sidebar::fixture::view(terms, vec![]);
     app.reconcile_published_view();
 }
 
 /// The next probe outcome, with the test deadline wrapped around it.
-async fn waiting_result(app: &mut App) -> crate::app::waiting::Outcome {
+pub(super) async fn waiting_result(app: &mut App) -> crate::app::waiting::Outcome {
     tokio::time::timeout(testcore::DEADLINE, app.waiting_rx.recv())
         .await
         .expect("probe never resolved")
         .expect("probe worker stopped")
 }
 
-fn agent_status_of(app: &App, pane_id: &str) -> crate::chrome::status::AgentStatus {
+pub(super) fn agent_status_of(app: &App, pane_id: &str) -> crate::chrome::status::AgentStatus {
     app.projection
         .snapshot
         .agents
@@ -139,7 +144,7 @@ fn agent_status_of(app: &App, pane_id: &str) -> crate::chrome::status::AgentStat
 
 /// A `machine.exec` result carrying `stdout` text, base64 the way the
 /// wire sends it.
-fn exec_result(stdout: &str) -> Value {
+pub(super) fn exec_result(stdout: &str) -> Value {
     json!({
         "code": 0, "signal": null,
         "stdout": crate::selection::base64_encode(stdout.as_bytes()),
@@ -158,7 +163,7 @@ fn is_listing(req: &Value) -> bool {
     req["method"] == "machine.exec" && req["params"]["argv"][0] == "ps"
 }
 
-const METHODS: &[&str] = &[
+pub(super) const METHODS: &[&str] = &[
     "machine.exec",
     "file.read",
     "doc.get",

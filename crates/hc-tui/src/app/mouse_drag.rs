@@ -182,6 +182,36 @@ impl App {
         }
     }
 
+    /// `workspace_tab_rows` child click on any machine: a tab row focuses
+    /// that tab, an agent row its pane, `+N more` the workspace.
+    pub(in crate::app) fn activate_workspace_child(
+        &mut self,
+        endpoint_id: &crate::chrome::snapshot::ClientEndpointId,
+        child: &crate::chrome::sidebar_tab_rows::WorkspaceChild,
+    ) {
+        use crate::chrome::sidebar_tab_rows::WorkspaceChild;
+        match child {
+            WorkspaceChild::Tab {
+                workspace_id,
+                tab_id,
+            } => {
+                let target = crate::chrome::navigate::WorkspaceNavigationTarget {
+                    endpoint_id: endpoint_id.clone(),
+                    workspace_id: workspace_id.clone(),
+                    boot_id: String::new(),
+                    generation: None,
+                };
+                if let Some(id) = self.tab_terminal(&target, tab_id) {
+                    self.focus_pane(id);
+                }
+            }
+            WorkspaceChild::Agent { pane_id } => self.activate_agent(pane_id),
+            WorkspaceChild::More { workspace_id } => {
+                self.focus_workspace(endpoint_id, workspace_id)
+            }
+        }
+    }
+
     /// Tab row click: its first pane.
     pub(in crate::app) fn focus_tab(&mut self, tab_id: &str) {
         let target = self

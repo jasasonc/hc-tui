@@ -271,6 +271,7 @@ pub(crate) fn render_shell(
         hits.new_tab = Rect::default();
         hits.update_badge = Rect::default();
         hits.extra.sidebar_search = None;
+        hits.extra.workspace_children.clear();
     }
     // The reveal belongs to the frame that armed it: whichever agents list
     // drew consumed it, and a sidebar that scrolls no agent list at all

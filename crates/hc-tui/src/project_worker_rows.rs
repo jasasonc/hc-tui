@@ -50,6 +50,12 @@ pub(super) fn agent_row(
         terminal_title_stripped: crate::chrome::title_text::stripped_terminal_title(
             &crate::sidebar::clean(&term.title),
         ),
+        status_msg: record
+            .map(|s| s.msg.as_str())
+            .filter(|msg| !msg.trim().is_empty())
+            .or_else(|| term.status.as_ref().map(|root| root.msg.as_str()))
+            .map(|msg| clean(msg).trim().to_owned())
+            .filter(|msg| !msg.is_empty()),
         agent_status: status,
         status_ms: term.status_ms.filter(|_| selected_is_root),
         // Presentation supplies a rank from origin clocks;
